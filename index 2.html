@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Profesionales Confiables - App</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Google Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f9fafb;
+            /* Evitar rebote en iOS */
+            overscroll-behavior-y: none; 
+        }
+        
+        /* Ocultar scrollbar pero permitir scroll */
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Animaciones simples */
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message-enter {
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* Estilos para áreas seguras en móviles (notch) */
+        .pb-safe {
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+    </style>
+</head>
+<body class="text-gray-900 h-screen flex flex-col overflow-hidden max-w-md mx-auto bg-gray-50 shadow-2xl border-x border-gray-200">
+
+    <!-- HEADER -->
+    <header class="bg-white px-4 py-3 border-b border-gray-200 flex justify-between items-center z-10 shrink-0">
+        <div class="flex items-center space-x-2">
+            <div class="bg-blue-600 w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold shadow-sm">P</div>
+            <span class="font-bold text-gray-800 tracking-tight">Profesionales <span class="text-blue-600">Confiables</span></span>
+        </div>
+        <button class="text-gray-400 hover:text-gray-600">
+            <i data-lucide="menu"></i>
+        </button>
+    </header>
+
+    <!-- MAIN CONTENT AREA -->
+    <main id="main-container" class="flex-1 overflow-y-auto hide-scrollbar relative">
+        
+        <!-- VISTA: CHAT ASISTENTE -->
+        <div id="view-chat" class="flex flex-col h-full">
+            <!-- Barra superior del chat -->
+            <div class="bg-green-600 p-3 text-white shadow-md flex justify-between items-center shrink-0 z-10">
+                <div class="flex items-center">
+                    <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center text-green-600 font-bold mr-3 shadow-sm">
+                        <i data-lucide="message-circle" width="24"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold leading-tight">Asistente IA</h2>
+                        <p class="text-xs opacity-80">En línea • WhatsApp</p>
+                    </div>
+                </div>
+                <button onclick="triggerReminder()" class="text-xs bg-green-700 hover:bg-green-800 px-2 py-1 rounded border border-green-400 transition-colors">
+                    Simular Alerta
+                </button>
+            </div>
+
+            <!-- Area de mensajes -->
+            <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4 bg-[#e5ded8] shadow-inner">
+                <!-- Mensaje inicial del bot -->
+                <div class="flex justify-start message-enter">
+                    <div class="max-w-[85%] p-3 rounded-lg shadow-sm text-sm bg-white text-gray-800 rounded-tl-none">
+                        <p>¡Hola Nico! Soy tu asistente. Escribime o mandame audio para agendar.</p>
+                        <p class="mt-2 text-gray-500 italic">Ej: "Agendar a Pedro en Lavalle 500 a las 14:30"</p>
+                        <div class="text-[10px] text-gray-400 text-right mt-1">Ahora</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input del chat -->
+            <div class="p-2 bg-gray-100 flex items-center space-x-2 shrink-0 border-t border-gray-200 pb-safe">
+                <input 
+                    type="text" 
+                    id="chat-input"
+                    placeholder="Escribe aquí..."
+                    class="flex-1 p-3 rounded-full border-none focus:ring-2 focus:ring-green-500 shadow-sm outline-none text-sm"
+                    onkeypress="handleEnter(event)"
+                >
+                <button onclick="sendMessage()" class="bg-green-600 text-white p-3 rounded-full shadow-md hover:bg-green-700 transition active:scale-95">
+                    <i data-lucide="send" width="20"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- VISTA: RUTA (Agenda) -->
+        <div id="view-route" class="hidden p-4 pb-20 fade-in">
+            <!-- Tarjeta Resumen -->
+            <div class="bg-blue-600 p-6 rounded-b-3xl shadow-lg text-white mb-6 -mx-4 -mt-4">
+                <div class="flex justify-between items-center mb-4">
+                    <div>
+                        <h1 class="text-2xl font-bold">Hola, Nico!</h1>
+                        <p class="opacity-80 text-sm" id="current-date">Martes, 18 Nov</p>
+                    </div>
+                    <div class="bg-white/20 p-2 rounded-full backdrop-blur-sm">
+                        <i data-lucide="trending-up"></i>
+                    </div>
+                </div>
+                <div class="flex space-x-4 mt-4">
+                    <div class="bg-blue-700/50 p-3 rounded-lg flex-1">
+                        <p class="text-xs opacity-70 uppercase tracking-wider">Pendientes</p>
+                        <p class="text-xl font-bold" id="pending-count">2</p>
+                    </div>
+                    <div class="bg-blue-700/50 p-3 rounded-lg flex-1">
+                        <p class="text-xs opacity-70 uppercase tracking-wider">Estimado</p>
+                        <p class="text-xl font-bold" id="total-amount">$ 0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controles de Ruta -->
+            <div class="flex justify-between items-center px-1 mb-4">
+                <h2 class="text-lg font-bold text-gray-800">Agenda del Día</h2>
+                <button onclick="optimizeRoute()" id="btn-optimize" class="text-sm px-4 py-2 rounded-full flex items-center shadow-sm transition-all bg-green-500 text-white hover:bg-green-600 active:scale-95">
+                    <i data-lucide="map-pin" width="16" class="mr-2"></i> 
+                    <span id="optimize-text">Optimizar</span>
+                </button>
+            </div>
+
+            <!-- Notificación Confeti -->
+            <div id="confetti-msg" class="hidden bg-green-100 border-l-4 border-green-500 text-green-700 p-4 rounded shadow-md mb-4 animate-pulse">
+                <p class="font-bold">¡Ruta Optimizada!</p>
+                <p class="text-xs">Te ahorraste aprox. 25 min de viaje.</p>
+            </div>
+
+            <!-- Lista de Trabajos -->
+            <div id="jobs-list" class="space-y-3">
+                <!-- Los trabajos se insertan aquí con JS -->
+            </div>
+            
+            <div id="empty-state" class="hidden text-center py-10 text-gray-400">
+                <i data-lucide="coffee" width="48" class="mx-auto mb-2 opacity-50"></i>
+                <p>¡Día libre! No hay trabajos pendientes.</p>
+            </div>
+        </div>
+
+        <!-- VISTA: PRESUPUESTO -->
+        <div id="view-quote" class="hidden p-4 pb-20 fade-in pt-6">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">Crear Presupuesto</h2>
+            
+            <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-100">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Cliente</label>
+                    <input type="text" id="quote-client" placeholder="Ej: Juan Perez" class="w-full p-3 bg-gray-50 rounded-lg border border-gray-200 focus:ring-2 focus:ring-blue-500 outline-none transition">
+                </div>
+
+                <div id="quote-items-container" class="space-y-3 mb-6">
+                    <!-- Items dinámicos -->
+                    <div class="flex space-x-2 quote-item">
+                        <input type="text" placeholder="Descripción (ej: Visita)" class="flex-1 p-3 bg-gray-50 rounded-lg border border-gray-200 outline-none text-sm item-desc">
+                        <input type="number" placeholder="$" class="w-24 p-3 bg-gray-50 rounded-lg border border-gray-200 outline-none text-sm item-price" oninput="calculateQuoteTotal()">
+                    </div>
+                </div>
+
+                <button onclick="addQuoteItem()" class="text-blue-600 text-sm font-medium flex items-center hover:text-blue-800 mb-6">
+                    <i data-lucide="plus" width="16" class="mr-1"></i> Agregar item
+                </button>
+
+                <div class="border-t pt-4 mb-6 flex justify-between items-center">
+                    <span class="text-gray-600 font-medium">Total</span>
+                    <span class="text-2xl font-bold text-gray-900" id="quote-total-display">$ 0</span>
+                </div>
+
+                <button onclick="sendQuoteWhatsApp()" class="w-full bg-green-500 text-white font-bold py-4 rounded-xl hover:bg-green-600 transition shadow-md flex justify-center items-center active:scale-95">
+                    <i data-lucide="share-2" width="20" class="mr-2"></i> Enviar por WhatsApp
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- BOTTOM NAVIGATION -->
+    <nav class="bg-white border-t border-gray-200 flex justify-around items-center py-3 px-2 shrink-0 z-20 pb-safe">
+        <button onclick="switchTab('chat')" id="nav-chat" class="flex flex-col items-center space-y-1 text-green-600 w-1/3 transition-colors">
+            <i data-lucide="message-circle" width="24" class="fill-current nav-icon"></i>
+            <span class="text-xs font-medium">Asistente</span>
+        </button>
+        <button onclick="switchTab('route')" id="nav-route" class="flex flex-col items-center space-y-1 text-gray-400 w-1/3 transition-colors">
+            <i data-lucide="navigation" width="24" class="nav-icon"></i>
+            <span class="text-xs font-medium">Ruta</span>
+        </button>
+        <button onclick="switchTab('quote')" id="nav-quote" class="flex flex-col items-center space-y-1 text-gray-400 w-1/3 transition-colors">
+            <i data-lucide="file-text" width="24" class="nav-icon"></i>
+            <span class="text-xs font-medium">Cotizar</span>
+        </button>
+    </nav>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- DATA & STATE ---
+        let jobs = [
+            { id: 1, client: "Marta Gómez", address: "Av. Cabildo 2040, Belgrano", type: "Instalación AA", time: "09:00", status: "pending", price: 45000 },
+            { id: 2, client: "Roberto Diaz", address: "Juramento 1500, Belgrano", type: "Reparación Heladera", time: "11:30", status: "pending", price: 32000 }
+        ];
+
+        // --- INIT ---
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            renderJobs();
+            updateDate();
+        });
+
+        function updateDate() {
+            const options = { weekday: 'long', day: 'numeric', month: 'short' };
+            document.getElementById('current-date').innerText = new Date().toLocaleDateString('es-AR', options);
+        }
+
+        // --- NAVIGATION ---
+        function switchTab(tabId) {
+            // Hide all views
+            ['chat', 'route', 'quote'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.add('hidden');
+                const navBtn = document.getElementById(`nav-${t}`);
+                const icon = navBtn.querySelector('i');
+                
+                // Reset Nav Styles
+                navBtn.classList.remove('text-blue-600', 'text-green-600');
+                navBtn.classList.add('text-gray-400');
+                icon.classList.remove('fill-current');
+            });
+
+            // Show active view
+            document.getElementById(`view-${tabId}`).classList.remove('hidden');
+            
+            // Style active nav button
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            activeBtn.classList.remove('text-gray-400');
+            
+            // Special color for Chat vs others
+            if (tabId === 'chat') {
+                activeBtn.classList.add('text-green-600');
+            } else {
+                activeBtn.classList.add('text-blue-600');
+            }
+            
+            activeBtn.querySelector('i').classList.add('fill-current');
+
+            // Refresh specific components
+            if(tabId === 'route') renderJobs();
+        }
+
+        // --- ROUTE / JOBS LOGIC ---
+        function renderJobs() {
+            const container = document.getElementById('jobs-list');
+            container.innerHTML = '';
+            
+            let pendingCount = 0;
+            let totalAmount = 0;
+
+            if (jobs.length === 0) {
+                document.getElementById('empty-state').classList.remove('hidden');
+            } else {
+                document.getElementById('empty-state').classList.add('hidden');
+                
+                jobs.forEach(job => {
+                    if (job.status === 'pending') pendingCount++;
+                    if (job.status === 'completed') totalAmount += job.price;
+
+                    const isCompleted = job.status === 'completed';
+                    const borderClass = isCompleted ? 'border-green-500 opacity-60' : 'border-blue-600';
+                    
+                    const html = `
+                    <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 mb-3 relative ${borderClass} transition-all">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <span class="text-xs font-bold bg-gray-100 text-gray-600 px-2 py-1 rounded-full flex items-center w-fit mb-1">
+                                    <i data-lucide="clock" width="12" class="mr-1"></i> ${job.time}
+                                </span>
+                                <h3 class="font-bold text-gray-800 text-lg">${job.client}</h3>
+                                <p class="text-gray-500 text-sm flex items-center mt-1">
+                                    <i data-lucide="map-pin" width="14" class="mr-1 text-blue-500"></i> ${job.address}
+                                </p>
+                                <p class="text-blue-600 text-sm font-medium mt-2 flex items-center">
+                                    <i data-lucide="wrench" width="14" class="mr-1"></i> ${job.type}
+                                </p>
+                            </div>
+                            ${!isCompleted ? `
+                            <div class="flex flex-col space-y-2">
+                                <button onclick="window.open('https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(job.address)}', '_blank')" 
+                                    class="bg-blue-100 text-blue-600 p-2 rounded-full hover:bg-blue-200 transition active:scale-95">
+                                    <i data-lucide="navigation" width="20"></i>
+                                </button>
+                                <button onclick="completeJob(${job.id})" 
+                                    class="bg-green-100 text-green-600 p-2 rounded-full hover:bg-green-200 transition active:scale-95">
+                                    <i data-lucide="check-circle" width="20"></i>
+                                </button>
+                            </div>` : `
+                            <div class="absolute top-2 right-2 text-green-600 font-bold text-sm flex items-center">
+                                <i data-lucide="check-circle" width="14" class="mr-1"></i> Listo
+                            </div>`}
+                        </div>
+                    </div>`;
+                    container.insertAdjacentHTML('beforeend', html);
+                });
+            }
+
+            // Update Dashboard Stats
+            document.getElementById('pending-count').innerText = pendingCount;
+            document.getElementById('total-amount').innerText = '$ ' + totalAmount.toLocaleString('es-AR');
+            
+            lucide.createIcons();
+        }
+
+        function completeJob(id) {
+            const jobIndex = jobs.findIndex(j => j.id === id);
+            if (jobIndex > -1) {
+                jobs[jobIndex].status = 'completed';
+                renderJobs();
+            }
+        }
+
+        function optimizeRoute() {
+            const btn = document.getElementById('btn-optimize');
+            const text = document.getElementById('optimize-text');
+            
+            // Loading State
+            btn.classList.add('bg-gray-300', 'cursor-not-allowed');
+            btn.classList.remove('bg-green-500', 'hover:bg-green-600');
+            text.innerText = 'Calculando...';
+            
+            setTimeout(() => {
+                // Fake optimization logic (sorting by address just to show movement)
+                jobs.sort((a, b) => a.address.localeCompare(b.address));
+                
+                renderJobs();
+                
+                // Restore button
+                btn.classList.remove('bg-gray-300', 'cursor-not-allowed');
+                btn.classList.add('bg-green-500', 'hover:bg-green-600');
+                text.innerText = 'Optimizar';
+                
+                // Show confetti msg
+                const msg = document.getElementById('confetti-msg');
+                msg.classList.remove('hidden');
+                setTimeout(() => msg.classList.add('hidden'), 3000);
+            }, 1500);
+        }
+
+        // --- CHATBOT LOGIC ---
+        function handleEnter(e) {
+            if (e.key === 'Enter') sendMessage();
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            // Add User Message
+            addBubble(text, 'user');
+            input.value = '';
+
+            // Process AI Response
+            setTimeout(() => {
+                const lowerText = text.toLowerCase();
+                let response = '';
+
+                // NLP Simulation
+                if (lowerText.includes('agendar') || lowerText.includes('nuevo')) {
+                    // Parse Data
+                    let newJob = {
+                        id: Date.now(),
+                        client: "Cliente Nuevo",
+                        address: "Dirección a confirmar",
+                        type: "Servicio General",
+                        time: "??:??",
+                        status: "pending",
+                        price: 0
+                    };
+
+                    // Extract time (HH:MM)
+                    const timeMatch = text.match(/(\d{1,2}[:.]\d{2})/);
+                    if (timeMatch) newJob.time = timeMatch[0].replace('.', ':');
+
+                    // Extract Address (between "en" and "a")
+                    if (lowerText.includes(' en ')) {
+                        const parts = text.split(/ en /i);
+                        if (parts[1]) newJob.address = parts[1].split(/ a /i)[0];
+                    }
+
+                    // Extract Name (between "a" and "en")
+                    if (lowerText.includes(' a ')) {
+                        const parts = text.split(/ a /i);
+                        if (parts[1]) {
+                           const nameCandidate = parts[1].split(/ en /i)[0];
+                           if (!nameCandidate.includes(':')) newJob.client = capitalize(nameCandidate);
+                        }
+                    }
+
+                    jobs.push(newJob);
+                    response = `✅ Agendado: *${newJob.client}* a las *${newJob.time}*.\nYa aparece en tu ruta.`;
+                } else if (lowerText.includes('hoy') || lowerText.includes('agenda')) {
+                    const pending = jobs.filter(j => j.status === 'pending');
+                    if (pending.length === 0) {
+                        response = "No tenés nada pendiente. ¡A disfrutar! 😎";
+                    } else {
+                        response = `📅 Tenés ${pending.length} trabajos:\n` + 
+                                   pending.map(j => `• ${j.time}: ${j.client}`).join('\n');
+                    }
+                } else {
+                    response = "No entendí. Probá: 'Agendar a Carlos en Belgrano 200 a las 15:00'";
+                }
+
+                addBubble(response, 'bot');
+                if (response.includes('Agendado')) renderJobs(); // Update route in background
+
+            }, 1000);
+        }
+
+        function addBubble(text, sender) {
+            const container = document.getElementById('chat-messages');
+            const isUser = sender === 'user';
+            
+            const div = document.createElement('div');
+            div.className = `flex ${isUser ? 'justify-end' : 'justify-start'} message-enter`;
+            
+            const bubble = document.createElement('div');
+            bubble.className = `max-w-[85%] p-3 rounded-lg shadow-sm text-sm whitespace-pre-line ${isUser ? 'bg-[#dcf8c6] text-gray-800 rounded-tr-none' : 'bg-white text-gray-800 rounded-tl-none'}`;
+            
+            // Basic formatting for bold
+            const formattedText = text.replace(/\*(.*?)\*/g, '<b>$1</b>');
+            
+            bubble.innerHTML = `
+                ${formattedText}
+                <div class="text-[10px] text-gray-400 text-right mt-1">
+                    ${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                </div>
+            `;
+            
+            div.appendChild(bubble);
+            container.appendChild(div);
+            
+            // Scroll to bottom
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function triggerReminder() {
+            addBubble('🔔 <b>ALERTA DE TRÁFICO</b>\nTenés que salir YA hacia Av. Cabildo para llegar a tiempo a lo de Marta.', 'bot');
+        }
+
+        function capitalize(str) {
+            return str.charAt(0).toUpperCase() + str.slice(1);
+        }
+
+        // --- QUOTE LOGIC ---
+        function addQuoteItem() {
+            const container = document.getElementById('quote-items-container');
+            const div = document.createElement('div');
+            div.className = 'flex space-x-2 quote-item fade-in';
+            div.innerHTML = `
+                <input type="text" placeholder="Descripción" class="flex-1 p-3 bg-gray-50 rounded-lg border border-gray-200 outline-none text-sm item-desc">
+                <input type="number" placeholder="$" class="w-24 p-3 bg-gray-50 rounded-lg border border-gray-200 outline-none text-sm item-price" oninput="calculateQuoteTotal()">
+            `;
+            container.appendChild(div);
+            lucide.createIcons();
+        }
+
+        function calculateQuoteTotal() {
+            const prices = document.querySelectorAll('.item-price');
+            let total = 0;
+            prices.forEach(input => {
+                total += parseFloat(input.value) || 0;
+            });
+            document.getElementById('quote-total-display').innerText = '$ ' + total.toLocaleString('es-AR');
+            return total;
+        }
+
+        function sendQuoteWhatsApp() {
+            const client = document.getElementById('quote-client').value || 'Cliente';
+            const items = document.querySelectorAll('.quote-item');
+            let msg = `Hola ${client}! Soy de Profesionales Confiables. Te paso el presupuesto:%0A%0A`;
+            
+            items.forEach(row => {
+                const desc = row.querySelector('.item-desc').value;
+                const price = row.querySelector('.item-price').value;
+                if(desc) msg += `- ${desc}: $${price}%0A`;
+            });
+            
+            msg += `%0A*Total: $${calculateQuoteTotal().toLocaleString('es-AR')}*`;
+            
+            window.open(`https://wa.me/?text=${msg}`, '_blank');
+        }
+
+    </script>
+</body>
+</html>
+
